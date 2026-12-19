@@ -75,7 +75,9 @@ def index():
     cfg = storage.load_config()
     data, shown, query, kind = _filtered_candidates()
     total = sum(i.get("size_bytes", 0) for i in data["items"])
-    return render_template("index.html", cfg=cfg, data=data, total=total, shown=shown, query=query, kind=kind)
+    missing = storage.load_data("missing_torrents.json", {"items": []})
+    no_torrent = {i["rating_key"] for i in missing.get("items", [])}
+    return render_template("index.html", cfg=cfg, data=data, total=total, shown=shown, query=query, kind=kind, no_torrent=no_torrent)
 
 
 @app.get("/export.csv")

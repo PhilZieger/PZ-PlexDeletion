@@ -60,6 +60,7 @@
     <tr>
           <td title="{{ it.path }}" data-v="{{ it.title | lower }}">
           {{ it.title }}
+          {% if it.rating_key in no_torrent %}<span class="badge nott">Pas sur qBittorrent</span>{% endif %}
           <details>
             <summary>Pourquoi candidat ?</summary>
             <ul>
