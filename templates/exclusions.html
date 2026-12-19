@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Liste d'exclusion</h2>
-<p class="muted">Les éléments exclus ne sont plus proposés à la suppression. Ajoutez-en depuis la page Candidats.</p>
+<div class="page-head">
+  <div>
+    <h1>Liste d'exclusion</h1>
+    <div class="sub">Les éléments exclus ne sont plus proposés à la suppression. Ajoutez-en depuis la page Candidats.</div>
+  </div>
+  <span class="pill">{{ exclusions | length }} élément(s)</span>
+</div>
 {% if exclusions %}
+<div class="table-wrap">
 <table>
   <thead><tr><th>Titre</th><th>Année</th><th>Type</th><th>Raison</th><th>Ajouté le</th><th></th></tr></thead>
   <tbody>
@@ -22,7 +28,8 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p class="muted">La liste d'exclusion est vide.</p>
+<div class="card"><p class="muted">La liste d'exclusion est vide.</p></div>
 {% endif %}
 {% endblock %}

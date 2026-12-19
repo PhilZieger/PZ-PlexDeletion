@@ -7,13 +7,14 @@
 {% block content %}
 <a class="btn back" href="{{ url_for('index') }}">← Retour à la liste</a>
 
+<div class="page-head">
+  <div>
+    <h1>{{ it.title }} {{ '(' ~ it.year ~ ')' if it.year else '' }}</h1>
+    <div class="sub">{{ 'Film' if it.type == 'movie' else 'Série' }}{% if it.get('arr') %} · géré par {{ it.arr.source }}{% endif %} · {% if it.size_bytes %}{{ it.size_bytes | fsize }}{% else %}aucun fichier{% endif %}</div>
+  </div>
+</div>
+
 <div class="card">
-  <h2>{{ it.title }} {{ '(' ~ it.year ~ ')' if it.year else '' }}</h2>
-  <p>
-    {{ 'Film' if it.type == 'movie' else 'Série' }}
-    {% if it.get('arr') %} · géré par {{ it.arr.source }}{% endif %}
-    · {% if it.size_bytes %}{{ it.size_bytes | fsize }}{% else %}<span class="muted">aucun fichier</span>{% endif %}
-  </p>
   {% if it.get('tagline') %}<p><em>{{ it.tagline }}</em></p>{% endif %}
   {% if it.get('summary') %}<p>{{ it.summary }}</p>{% endif %}
   <p>
@@ -31,8 +32,10 @@
   </p>
 </div>
 
+<div class="grid2">
 <div class="card">
   <h3>Pourquoi cet élément est candidat</h3>
+  <div class="table-wrap" style="border:0;background:none;box-shadow:none;margin:0">
   <table>
     <thead><tr><th></th><th>Condition</th><th>Détail</th></tr></thead>
     <tbody>
@@ -43,6 +46,7 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 <div class="card">
@@ -90,6 +94,20 @@
   </table>
 </div>
 
+{% if it.get('arr') %}
+<div class="card">
+  <h3>{{ it.arr.source }}</h3>
+  <table>
+    {{ row('Surveillé', ('oui' if it.arr.monitored else 'non') if it.arr.monitored is not none else none) }}
+    {{ row('Statut', it.arr.status) }}
+    {{ row('Qualité', it.arr.quality) }}
+    {{ row('Réseau', it.arr.network) }}
+    {{ row('Épisodes sur disque', (it.arr.episodes_on_disk ~ ' / ' ~ it.arr.episodes_total) if it.arr.episodes_total is not none else none) }}
+  </table>
+</div>
+{% endif %}
+</div>
+
 <div class="card">
   <h3>Torrents qBittorrent ({{ torrents|length }})</h3>
   {% if torrents_error %}
@@ -97,8 +115,10 @@
   {% elif not torrents %}
     <p class="muted">Aucun torrent lié trouvé.</p>
   {% else %}
+  <div class="table-wrap" style="border:0;background:none;box-shadow:none;margin:0">
   <table>
-    <tr><th>Nom</th><th>Type</th><th>Taille</th><th>État</th><th>Progression</th><th>Ratio</th><th>Ajouté le</th><th>Chemin</th></tr>
+    <thead><tr><th>Nom</th><th>Type</th><th>Taille</th><th>État</th><th>Progression</th><th>Ratio</th><th>Ajouté le</th><th>Chemin</th></tr></thead>
+    <tbody>
     {% for t in torrents %}
     <tr>
       <td>{{ t.name }}</td>
@@ -117,20 +137,9 @@
       <td>{{ t.save_path }}</td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
   {% endif %}
 </div>
-
-{% if it.get('arr') %}
-<div class="card">
-  <h3>{{ it.arr.source }}</h3>
-  <table>
-    {{ row('Surveillé', ('oui' if it.arr.monitored else 'non') if it.arr.monitored is not none else none) }}
-    {{ row('Statut', it.arr.status) }}
-    {{ row('Qualité', it.arr.quality) }}
-    {{ row('Réseau', it.arr.network) }}
-    {{ row('Épisodes sur disque', (it.arr.episodes_on_disk ~ ' / ' ~ it.arr.episodes_total) if it.arr.episodes_total is not none else none) }}
-  </table>
-</div>
-{% endif %}
 {% endblock %}

@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1>Réglages</h1>
+    <div class="sub">Connexions, règles de nettoyage, scan planifié et notifications</div>
+  </div>
+</div>
 <form method="post" action="{{ url_for('settings') }}">
+<div class="grid2">
 <div class="card">
   <h3>Plex</h3>
   <label>URL Plex</label>
@@ -42,6 +49,7 @@
   <label>Mot de passe (laisser vide pour garder l'actuel)</label>
   <input type="password" name="qbit_password" value="">
 </div>
+  </div>
 
 <div class="card">
   <h3>Règles (toutes les conditions actives doivent être vraies)</h3>
