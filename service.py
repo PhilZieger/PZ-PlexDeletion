@@ -281,6 +281,15 @@ def missing_torrents(cfg=None):
                         size = plex.show_size(item["rating_key"])
                     except Exception as exc:
                         errors.append(f"Plex (taille) {item['title']} : {exc}")
+                # Sans Radarr/Sonarr, on repère le torrent par son nom (titre + année)
+                title = _norm(item["title"])
+                year = str(item["year"] or "")
+                linked_unmanaged = any(
+                    title and title in _norm(t.get("name")) and (not year or year in t.get("name", ""))
+                    for t in torrents
+                )
+                if linked_unmanaged:
+                    continue
                 missing.append({
                     "rating_key": item["rating_key"],
                     "title": item["title"],
