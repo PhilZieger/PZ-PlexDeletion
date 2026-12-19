@@ -132,10 +132,9 @@ def scan(cfg=None):
                         item["size_bytes"] = plex.show_size(item["rating_key"])
                     except Exception as exc:
                         errors.append(f"Plex (taille) {item['title']} : {exc}")
-                # Sans fichier, rien à libérer : on avertit au lieu de proposer la suppression
-                if item["size_bytes"]:
-                    items.append(item)
-                else:
+                # Taille inconnue (0) : listé quand même, signalé dans l'interface
+                items.append(item)
+                if not item["size_bytes"]:
                     warnings.append(item)
 
     items.sort(key=lambda i: i["size_bytes"], reverse=True)

@@ -76,7 +76,7 @@
         <td data-v="{{ it.added_at | days_ago if it.added_at else '' }}">{{ it.added_at | days_ago }} j</td>
         <td data-v="{{ it.last_viewed_at or 0 }}">{{ it.last_viewed_at | fdate }}</td>
         <td data-v="{{ it.plays }}">{{ it.plays }}</td>
-        <td data-v="{{ it.size_bytes or 0 }}">{{ it.size_bytes | fsize }}</td>
+        <td data-v="{{ it.size_bytes or 0 }}">{% if it.size_bytes %}{{ it.size_bytes | fsize }}{% else %}<span class="badge nott">Taille inconnue</span>{% endif %}</td>
         <td>
           <a class="btn link" href="{{ url_for('item_detail', rating_key=it.rating_key) }}">Détails</a>
           {% if it.deletable %}
