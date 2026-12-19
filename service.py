@@ -124,14 +124,18 @@ def scan(cfg=None):
                 if arr_entry["size"]:
                     item["size_bytes"] = arr_entry["size"]
 
+            # La taille d'une série se calcule via Plex : seulement si les autres règles passent,
+            # sinon la règle "Taille minimum" l'éliminerait avant ce calcul
+            other_rules = {**cfg["rules"], "min_size_gb": 0}
+            if not item["size_bytes"] and kind == "show" and all(c["ok"] for c in explain(item, other_rules)):
+                try:
+                    item["size_bytes"] = plex.show_size(item["rating_key"])
+                except Exception as exc:
+                    errors.append(f"Plex (taille) {item['title']} : {exc}")
+
             conditions = explain(item, cfg["rules"])
             if all(c["ok"] for c in conditions):
                 item["conditions"] = conditions
-                if not item["size_bytes"] and kind == "show":
-                    try:
-                        item["size_bytes"] = plex.show_size(item["rating_key"])
-                    except Exception as exc:
-                        errors.append(f"Plex (taille) {item['title']} : {exc}")
                 # Taille inconnue (0) : listé quand même, signalé dans l'interface
                 items.append(item)
                 if not item["size_bytes"]:
