@@ -249,6 +249,15 @@ def missing_torrents(cfg=None):
     qb = QBitClient(qb_cfg["url"], qb_cfg["username"], qb_cfg["password"]).login()
     torrents = qb.torrents_all()
 
+    # Un seul chargement de l'historique/file Arr par client, puis recherche par élément
+    grouped = {}
+    for kind, client in clients.items():
+        try:
+            grouped[kind] = client.all_download_records()
+        except Exception as exc:
+            errors.append(f"{client.name} (historique) : {exc}")
+            grouped[kind] = {}
+
     missing, unmanaged, total = [], 0, 0
     for section in plex.sections():
         kind = "movie" if section["type"] == "movie" else "show"
@@ -259,13 +268,8 @@ def missing_torrents(cfg=None):
             if not arr_entry:
                 unmanaged += 1
                 continue
-            client = clients[kind]
-            try:
-                hashes = client.download_ids(arr_entry["id"])
-                titles = {_norm(t) for t in client.release_titles(arr_entry["id"]) if _norm(t) and not t.startswith("/")}
-            except Exception as exc:
-                errors.append(f"{item['title']} : {exc}")
-                continue
+            hashes, titles = ArrClient.hashes_and_titles(grouped.get(kind, {}).get(arr_entry["id"], []))
+            titles = {_norm(t) for t in titles if _norm(t) and not t.startswith("/")}
             linked = any(t["hash"].lower() in hashes or _norm(t.get("name")) in titles for t in torrents)
             if not linked:
                 missing.append({

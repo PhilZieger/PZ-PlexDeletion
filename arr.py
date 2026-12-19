@@ -30,6 +30,32 @@ class ArrClient:
             params={"deleteFiles": str(delete_files).lower()},
         )
 
+    def all_download_records(self):
+        """Tous les enregistrements d'historique et de file, groupés par id d'élément (une seule passe)."""
+        id_key = "movieId" if self.name == "radarr" else "seriesId"
+        grouped = {}
+        for path in ("/api/v3/history", "/api/v3/queue"):
+            page = 1
+            while True:
+                r = self._request("GET", path, params={"page": page, "pageSize": 500})
+                body = r.json()
+                records = body.get("records", []) if isinstance(body, dict) else []
+                for rec in records:
+                    if rec.get(id_key):
+                        grouped.setdefault(rec[id_key], []).append(rec)
+                total = body.get("totalRecords", 0) if isinstance(body, dict) else 0
+                if page * 500 >= total or not records:
+                    break
+                page += 1
+        return grouped
+
+    @staticmethod
+    def hashes_and_titles(records):
+        """Hashes (downloadId) et noms de release (sourceTitle) d'une liste d'enregistrements."""
+        hashes = {rec["downloadId"].lower() for rec in records if rec.get("downloadId")}
+        titles = {rec["sourceTitle"] for rec in records if rec.get("sourceTitle")}
+        return hashes, titles
+
     def _download_records(self, arr_id):
         """Enregistrements d'historique et de file d'attente liés à cet élément."""
         id_key = "movieId" if self.name == "radarr" else "seriesId"
