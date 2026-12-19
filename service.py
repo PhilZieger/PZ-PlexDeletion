@@ -267,6 +267,15 @@ def missing_torrents(cfg=None):
             arr_entry = _find_arr(arr_index.get(kind, {}), item)
             if not arr_entry:
                 unmanaged += 1
+                missing.append({
+                    "rating_key": item["rating_key"],
+                    "title": item["title"],
+                    "year": item["year"],
+                    "type": kind,
+                    "size_bytes": item.get("size_bytes", 0),
+                    "path": "",
+                    "managed": False,
+                })
                 continue
             hashes, titles = ArrClient.hashes_and_titles(grouped.get(kind, {}).get(arr_entry["id"], []))
             titles = {_norm(t) for t in titles if _norm(t) and not t.startswith("/")}
@@ -279,6 +288,7 @@ def missing_torrents(cfg=None):
                     "type": kind,
                     "size_bytes": arr_entry["size"],
                     "path": arr_entry["path"],
+                    "managed": True,
                 })
 
     missing.sort(key=lambda i: i["title"].lower())

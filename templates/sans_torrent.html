@@ -3,7 +3,7 @@
 <div class="page-head">
   <div>
     <h1>Sans torrent qBittorrent</h1>
-    <div class="sub">Films et séries présents sur Plex, gérés par Radarr/Sonarr, sans aucun torrent dans qBittorrent</div>
+    <div class="sub">Films et séries présents sur Plex sans torrent dans qBittorrent. Les éléments hors Radarr/Sonarr sont étiquetés.</div>
   </div>
   <form method="post" action="{{ url_for('check_missing_torrents') }}">
     <button class="btn" type="submit">Lancer la vérification</button>
@@ -36,7 +36,7 @@
   <tbody>
   {% for i in data['items'] %}
     <tr>
-      <td>{{ i.title }}</td>
+      <td>{{ i.title }} {% if i.managed is sameas false %}<span class="badge nott">Hors Radarr/Sonarr</span>{% endif %}</td>
       <td>{{ i.year or '' }}</td>
       <td>{{ 'Film' if i.type == 'movie' else 'Série' }}</td>
       <td>{{ i.size_bytes | fsize }}</td>
