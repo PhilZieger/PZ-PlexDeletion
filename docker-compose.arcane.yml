@@ -7,9 +7,13 @@ services:
     ports:
       - "8089:8089"
     volumes:
-      # Données persistantes (config, candidats, historique) : dossier du projet sur le serveur
-      - /opt/pz-plexdeletion/data:/app/data
+      # Données persistantes (config, candidats, historique) dans ./config
+      - ./config:/app/data
     environment:
       - APP_USER=admin
       - APP_PASSWORD=change-me   # Obligatoire à changer : protège l'interface
     restart: unless-stopped
+
+x-arcane:
+  urls:
+    - http://192.168.1.54:8089

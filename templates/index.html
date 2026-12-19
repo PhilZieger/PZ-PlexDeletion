@@ -1,22 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <p>
-    Dernière analyse : <strong>{{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}</strong> ·
-    Éléments à supprimer : <strong>{{ data['items'] | length }}</strong> ·
-    Espace total : <strong>{{ total | fsize }}</strong>
-  </p>
-  <p>
-    Mode :
-    {% if cfg.dry_run %}<span class="badge sim">SIMULATION</span>
-    {% else %}<span class="badge real">SUPPRESSION RÉELLE</span>{% endif %}
-  </p>
-  <form method="post" action="{{ url_for('scan') }}">
-    <button>Lancer une analyse</button>
-  </form>
-  {% for err in data.errors %}<p class="muted">⚠ {{ err }}</p>{% endfor %}
+<div class="page-head">
+  <div>
+    <h1>Candidats</h1>
+    <div class="sub">Éléments qui correspondent à vos règles de nettoyage</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span class="pill">Dernière analyse : {{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}</span>
+    <form method="post" action="{{ url_for('scan') }}" style="margin:0">
+      <button>Lancer une analyse</button>
+    </form>
+  </div>
 </div>
 
+<div class="grid-kpi">
+  <div class="kpi"><div class="v">{{ data['items'] | length }}</div><div class="l">Éléments à supprimer</div></div>
+  <div class="kpi"><div class="v">{{ total | fsize }}</div><div class="l">Espace total</div></div>
+  <div class="kpi"><div class="v">{{ 'SIMULATION' if cfg.dry_run else 'RÉEL' }}</div><div class="l">Mode</div></div>
+</div>
+
+{% for err in data.errors %}<div class="flash err">{{ err }}</div>{% endfor %}
 {% if data.warnings %}
 <div class="card">
   <p><strong>⚠ {{ data.warnings | length }} élément(s) correspondent aux règles mais n'ont aucun fichier (taille 0) :</strong></p>
@@ -29,7 +32,7 @@
 {% endif %}
 
 {% if data['items'] %}
-<form method="get" action="{{ url_for('index') }}" class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<form method="get" action="{{ url_for('index') }}" class="toolbar">
   <input type="text" name="q" value="{{ query }}" placeholder="Rechercher un titre">
   <select name="type">
     <option value="" {% if not kind %}selected{% endif %}>Tous les types</option>
@@ -44,6 +47,7 @@
 {% endif %}
 
 {% if shown %}
+<div class="table-wrap">
 <table>
   <thead>
     <tr>
@@ -89,6 +93,7 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <p class="muted">{% if data['items'] %}Aucun candidat ne correspond à ce filtre.{% else %}Aucun élément ne correspond aux règles. Lancez une analyse ou ajustez les règles.{% endif %}</p>
 {% endif %}

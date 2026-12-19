@@ -1,42 +1,33 @@
 {% extends "base.html" %}
 {% block content %}
-<style>
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
-  .kpi{background:#1c1f26;border:1px solid #333;border-radius:6px;padding:14px}
-  .kpi .v{font-size:24px;font-weight:600;color:#e5a00d}
-  .kpi .l{font-size:13px;color:#9aa0a6;margin-top:4px}
-  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:16px}
-  .grid2 h3{margin-top:0}
-  .ok{color:#4caf50;font-weight:600}
-  .ko{color:#e05d5d;font-weight:600}
-  .row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #2a2d35}
-  .row:last-child{border-bottom:none}
-  .toplist td a{color:inherit;text-decoration:none}
-  .toplist td a:hover{color:#e5a00d}
-</style>
-
-<h2>Tableau de bord</h2>
-
-<div class="card" style="margin-bottom:16px">
-  {% if cfg.dry_run %}
-    <strong>Mode simulation actif</strong> — aucune suppression réelle ne peut avoir lieu.
-  {% else %}
-    <strong class="ko">Mode réel actif</strong> — les suppressions sont effectives.
-  {% endif %}
-  · Dernière analyse : {{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}
+<div class="page-head">
+  <div>
+    <h1>Tableau de bord</h1>
+    <div class="sub">Vue d'ensemble de votre bibliothèque Plex et des nettoyages</div>
+  </div>
+  <span class="pill">Dernière analyse : {{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}</span>
 </div>
 
-<div class="kpis">
+<div class="banner {{ 'real' if not cfg.dry_run }}">
+  <span class="dot"></span>
+  {% if cfg.dry_run %}
+    <strong>Mode simulation actif</strong><span class="muted">aucune suppression réelle ne peut avoir lieu</span>
+  {% else %}
+    <strong class="bad">Mode réel actif</strong><span class="muted">les suppressions sont effectives</span>
+  {% endif %}
+</div>
+
+<div class="grid-kpi">
   <div class="kpi"><div class="v">{{ stats.candidates }}</div><div class="l">Candidats</div></div>
   <div class="kpi"><div class="v">{{ stats.candidates_size | fsize }}</div><div class="l">Espace récupérable</div></div>
-  <div class="kpi"><div class="v">{{ stats.movies }}</div><div class="l">Films candidats ({{ stats.movies_size | fsize }})</div></div>
-  <div class="kpi"><div class="v">{{ stats.shows }}</div><div class="l">Séries candidates ({{ stats.shows_size | fsize }})</div></div>
+  <div class="kpi"><div class="v">{{ stats.movies }}</div><div class="l">Films ({{ stats.movies_size | fsize }})</div></div>
+  <div class="kpi"><div class="v">{{ stats.shows }}</div><div class="l">Séries ({{ stats.shows_size | fsize }})</div></div>
   <div class="kpi"><div class="v">{{ stats.never_watched }}</div><div class="l">Jamais vus ({{ stats.never_watched_size | fsize }})</div></div>
-  <div class="kpi"><div class="v">{{ stats.avg_added_days if stats.avg_added_days is not none else '—' }}</div><div class="l">Âge moyen des candidats (jours)</div></div>
-  <div class="kpi"><div class="v">{{ stats.freed_total | fsize }}</div><div class="l">Espace libéré (suppressions réelles)</div></div>
+  <div class="kpi"><div class="v">{{ stats.avg_added_days if stats.avg_added_days is not none else '—' }}</div><div class="l">Âge moyen (jours)</div></div>
+  <div class="kpi"><div class="v">{{ stats.freed_total | fsize }}</div><div class="l">Espace libéré</div></div>
   <div class="kpi"><div class="v">{{ stats.exclusions }}</div><div class="l">Exclusions</div></div>
-  <div class="kpi"><div class="v">{{ stats.warnings }}</div><div class="l">Avertissements (sans fichier)</div></div>
-  <div class="kpi"><div class="v">{{ stats.errors }}</div><div class="l">Erreurs de la dernière analyse</div></div>
+  <div class="kpi"><div class="v">{{ stats.warnings }}</div><div class="l">Avertissements</div></div>
+  <div class="kpi"><div class="v">{{ stats.errors }}</div><div class="l">Erreurs de l'analyse</div></div>
 </div>
 
 <div class="grid2">
