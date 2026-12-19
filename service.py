@@ -142,6 +142,11 @@ def scan(cfg=None):
                     warnings.append(item)
 
     items.sort(key=lambda i: i["size_bytes"], reverse=True)
+    # Vérification sans torrent qBittorrent, lancée à chaque analyse (manuelle ou planifiée)
+    try:
+        missing_torrents(cfg)
+    except Exception as exc:
+        errors.append(f"Vérification sans torrent : {exc}")
     result = {
         "scanned_at": time.time(),
         "rules": cfg["rules"],
