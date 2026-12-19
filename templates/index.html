@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <p>
+    Dernière analyse : <strong>{{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}</strong> ·
+    Éléments à supprimer : <strong>{{ data['items'] | length }}</strong> ·
+    Espace total : <strong>{{ total | fsize }}</strong>
+  </p>
+  <p>
+    Mode :
+    {% if cfg.dry_run %}<span class="badge sim">SIMULATION</span>
+    {% else %}<span class="badge real">SUPPRESSION RÉELLE</span>{% endif %}
+  </p>
+  <form method="post" action="{{ url_for('scan') }}">
+    <button>Lancer une analyse</button>
+  </form>
+  {% for err in data.errors %}<p class="muted">⚠ {{ err }}</p>{% endfor %}
+</div>
+
+{% if data.warnings %}
+<div class="card">
+  <p><strong>⚠ {{ data.warnings | length }} élément(s) correspondent aux règles mais n'ont aucun fichier (taille 0) :</strong></p>
+  <ul>
+    {% for w in data.warnings %}
+      <li><a href="{{ url_for('item_detail', rating_key=w.rating_key) }}">{{ w.title }}</a> {{ '(' ~ w.year ~ ')' if w.year else '' }} — {{ 'Film' if w.type == 'movie' else 'Série' }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if data['items'] %}
+<form method="get" action="{{ url_for('index') }}" class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <input type="text" name="q" value="{{ query }}" placeholder="Rechercher un titre">
+  <select name="type">
+    <option value="" {% if not kind %}selected{% endif %}>Tous les types</option>
+    <option value="movie" {% if kind == 'movie' %}selected{% endif %}>Films</option>
+    <option value="show" {% if kind == 'show' %}selected{% endif %}>Séries</option>
+  </select>
+  <button class="btn grey">Filtrer</button>
+  {% if query or kind %}<a class="btn link" href="{{ url_for('index') }}">Effacer</a>{% endif %}
+  <span class="muted">{{ shown | length }} / {{ data['items'] | length }} affiché(s)</span>
+  <a class="btn grey" href="{{ url_for('export_csv', q=query, type=kind) }}" style="margin-left:auto">Exporter CSV</a>
+</form>
+{% endif %}
+
+{% if shown %}
+<table>
+  <thead>
+    <tr>
+        <th class="sortable" data-col="title">Titre</th><th class="sortable" data-col="num">Année</th><th class="sortable" data-col="text">Type</th><th class="sortable" data-col="num">Ajouté il y a</th>
+        <th class="sortable" data-col="num">Dernière lecture</th><th class="sortable" data-col="num">Lectures</th><th class="sortable" data-col="num">Taille</th><th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for it in shown %}
+    <tr>
+          <td title="{{ it.path }}" data-v="{{ it.title | lower }}">
+          {{ it.title }}
+          <details>
+            <summary>Pourquoi candidat ?</summary>
+            <ul>
+              {% for c in it.get('conditions', []) %}
+              <li>{{ '✔' if c.ok else '✘' }} {{ c.label }} : {{ c.detail }}</li>
+              {% endfor %}
+            </ul>
+          </details>
+        </td>
+        <td data-v="{{ it.year or 0 }}">{{ it.year or '' }}</td>
+        <td data-v="{{ it.type }}">{{ 'Film' if it.type == 'movie' else 'Série' }}</td>
+        <td data-v="{{ it.added_at | days_ago if it.added_at else '' }}">{{ it.added_at | days_ago }} j</td>
+        <td data-v="{{ it.last_viewed_at or 0 }}">{{ it.last_viewed_at | fdate }}</td>
+        <td data-v="{{ it.plays }}">{{ it.plays }}</td>
+        <td data-v="{{ it.size_bytes or 0 }}">{{ it.size_bytes | fsize }}</td>
+        <td>
+          <a class="btn link" href="{{ url_for('item_detail', rating_key=it.rating_key) }}">Détails</a>
+          {% if it.deletable %}
+        <form method="post" action="{{ url_for('delete', rating_key=it.rating_key) }}" style="display:inline"
+              onsubmit='return confirm({{ ("Supprimer « " ~ it.title ~ " » ?") | tojson }});'>
+          <button class="btn danger">Supprimer</button>
+        </form>
+        {% else %}
+        <span class="muted" title="Absent de Radarr/Sonarr">Non géré</span>
+        {% endif %}
+        <form method="post" action="{{ url_for('exclude', rating_key=it.rating_key) }}" style="display:inline">
+          <button class="btn grey">Exclure</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{% if data['items'] %}Aucun candidat ne correspond à ce filtre.{% else %}Aucun élément ne correspond aux règles. Lancez une analyse ou ajustez les règles.{% endif %}</p>
+{% endif %}
+<script>
+(function () {
+  let current = null;
+  document.querySelectorAll('th.sortable').forEach(function (th) {
+    th.addEventListener('click', function () {
+      const table = th.closest('table');
+      const col = Array.from(th.parentNode.children).indexOf(th);
+      const asc = !(current && current.th === th && current.dir === 'asc');
+      current = { th: th, dir: asc ? 'asc' : 'desc' };
+      table.querySelectorAll('th.sortable').forEach(function (h) { h.textContent = h.textContent.replace(/ [▲▼]$/, ''); });
+      th.textContent += asc ? ' ▲' : ' ▼';
+      const rows = Array.from(table.querySelectorAll('tbody tr'));
+      const numeric = th.dataset.col === 'num';
+      const value = function (row) {
+        const cell = row.children[col];
+        return cell.dataset.v !== undefined ? cell.dataset.v : cell.textContent.trim();
+      };
+      rows.sort(function (a, b) {
+        const va = value(a), vb = value(b);
+        let cmp;
+        if (numeric) {
+          const na = parseFloat(va), nb = parseFloat(vb);
+          // Valeurs manquantes (—) toujours en bas
+          if (isNaN(na) && isNaN(nb)) cmp = 0;
+          else if (isNaN(na)) return 1;
+          else if (isNaN(nb)) return -1;
+          else cmp = na - nb;
+        } else {
+          cmp = String(va).localeCompare(String(vb), 'fr', { sensitivity: 'base' });
+        }
+        return asc ? cmp : -cmp;
+      });
+      rows.forEach(function (r) { table.querySelector('tbody').appendChild(r); });
+    });
+  });
+})();
+</script>
+{% endblock %}

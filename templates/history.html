@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Historique des suppressions</h2>
+{% if history %}
+<table>
+  <thead><tr><th>Date</th><th>Titre</th><th>Année</th><th>Type</th><th>Taille</th><th>Résultat</th></tr></thead>
+  <tbody>
+  {% for h in history %}
+    <tr>
+      <td>{{ h.date | fdate }}</td>
+      <td>{{ h.title }}</td>
+      <td>{{ h.year or '' }}</td>
+      <td>{{ 'Film' if h.type == 'movie' else 'Série' }}</td>
+      <td>{{ h.size_bytes | fsize }}</td>
+      <td>
+        {% if h.mode == 'simulation' %}<span class="badge sim">Simulation</span>
+        {% else %}<span class="badge real">Supprimé</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Aucune action enregistrée.</p>
+{% endif %}
+{% endblock %}

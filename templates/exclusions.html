@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Liste d'exclusion</h2>
+<p class="muted">Les éléments exclus ne sont plus proposés à la suppression. Ajoutez-en depuis la page Candidats.</p>
+{% if exclusions %}
+<table>
+  <thead><tr><th>Titre</th><th>Année</th><th>Type</th><th>Raison</th><th>Ajouté le</th><th></th></tr></thead>
+  <tbody>
+  {% for e in exclusions %}
+    <tr>
+      <td>{{ e.title }}</td>
+      <td>{{ e.year or '' }}</td>
+      <td>{{ 'Film' if e.type == 'movie' else 'Série' }}</td>
+      <td>{{ e.reason }}</td>
+      <td>{{ e.added_at | fdate }}</td>
+      <td>
+        <form method="post" action="{{ url_for('remove_exclusion', rating_key=e.rating_key) }}">
+          <button class="btn grey">Retirer</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">La liste d'exclusion est vide.</p>
+{% endif %}
+{% endblock %}

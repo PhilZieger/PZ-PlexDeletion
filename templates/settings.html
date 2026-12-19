@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" action="{{ url_for('settings') }}">
+<div class="card">
+  <h3>Plex</h3>
+  <label>URL Plex</label>
+  <input type="text" name="plex_url" value="{{ cfg.plex.url }}" placeholder="http://192.168.1.10:32400">
+  <label>Token Plex (X-Plex-Token)</label>
+  <input type="text" name="plex_token" value="{{ cfg.plex.token }}">
+</div>
+
+<div class="card">
+  <h3>Radarr (films)</h3>
+  <label>URL Radarr</label>
+  <input type="text" name="radarr_url" value="{{ cfg.radarr.url }}" placeholder="http://192.168.1.10:7878">
+  <label>Clé API Radarr</label>
+  <input type="text" name="radarr_key" value="{{ cfg.radarr.api_key }}">
+</div>
+
+<div class="card">
+  <h3>Sonarr (séries)</h3>
+  <label>URL Sonarr</label>
+  <input type="text" name="sonarr_url" value="{{ cfg.sonarr.url }}" placeholder="http://192.168.1.10:8989">
+  <label>Clé API Sonarr</label>
+  <input type="text" name="sonarr_key" value="{{ cfg.sonarr.api_key }}">
+</div>
+
+<div class="card">
+  <h3>Tautulli (historique de lecture complet)</h3>
+  <label>URL Tautulli</label>
+  <input type="text" name="tautulli_url" value="{{ cfg.tautulli.url }}" placeholder="http://192.168.1.10:8181">
+  <label>Clé API Tautulli</label>
+  <input type="text" name="tautulli_key" value="{{ cfg.tautulli.api_key }}">
+</div>
+
+<div class="card">
+  <h3>qBittorrent (suppression des torrents liés)</h3>
+  <label>URL qBittorrent</label>
+  <input type="text" name="qbit_url" value="{{ cfg.qbittorrent.url }}" placeholder="http://192.168.1.54:8080">
+  <label>Utilisateur</label>
+  <input type="text" name="qbit_user" value="{{ cfg.qbittorrent.username }}">
+  <label>Mot de passe (laisser vide pour garder l'actuel)</label>
+  <input type="password" name="qbit_password" value="">
+</div>
+
+<div class="card">
+  <h3>Règles (toutes les conditions actives doivent être vraies)</h3>
+  <label>Types concernés</label>
+  <label><input type="checkbox" name="types" value="movie" {% if 'movie' in cfg.rules.types %}checked{% endif %}> Films</label>
+  <label><input type="checkbox" name="types" value="show" {% if 'show' in cfg.rules.types %}checked{% endif %}> Séries</label>
+
+  <label>Ajouté à Plex il y a au moins (jours) — 0 = désactivé</label>
+  <input type="number" name="min_age_days" min="0" value="{{ cfg.rules.min_age_days }}">
+
+  <label>Non regardé depuis au moins (jours, ou jamais regardé) — 0 = désactivé</label>
+  <input type="number" name="last_watched_days" min="0" value="{{ cfg.rules.last_watched_days }}">
+
+  <label>Nombre de lectures maximum (vide = désactivé)</label>
+  <input type="number" name="max_plays" min="0" value="{{ '' if cfg.rules.max_plays is none else cfg.rules.max_plays }}">
+
+  <label>Taille minimum en Go — 0 = désactivé</label>
+  <input type="number" name="min_size_gb" min="0" step="0.1" value="{{ cfg.rules.min_size_gb }}">
+</div>
+
+<div class="card">
+  <h3>Sécurité</h3>
+  <label><input type="checkbox" name="dry_run" {% if cfg.dry_run %}checked{% endif %}>
+    Mode simulation (ne supprime rien, recommandé tant que les règles ne sont pas validées)</label>
+</div>
+
+<div class="card">
+  <h3>Scan planifié</h3>
+  <label><input type="checkbox" name="schedule_enabled" {% if cfg.schedule.enabled %}checked{% endif %}>
+    Activer le scan automatique</label>
+  <label>Fréquence</label>
+  <select name="schedule_mode">
+    <option value="daily" {% if cfg.schedule.mode == 'daily' %}selected{% endif %}>Chaque jour à heure fixe</option>
+    <option value="interval" {% if cfg.schedule.mode == 'interval' %}selected{% endif %}>Toutes les N heures</option>
+  </select>
+  <label>Heure du scan quotidien (HH:MM)</label>
+  <input type="text" name="daily_time" pattern="[0-2][0-9]:[0-5][0-9]" value="{{ cfg.schedule.daily_time }}">
+  <label>Intervalle en heures (mode « toutes les N heures »)</label>
+  <input type="number" name="interval_hours" min="1" value="{{ cfg.schedule.interval_hours }}">
+</div>
+
+<div class="card">
+  <h3>Notifications Discord</h3>
+  <label>URL du webhook Discord (vide = désactivé)</label>
+  <input type="text" name="discord_webhook" value="{{ cfg.notifications.discord_webhook }}">
+  <small>Une notification est envoyée uniquement quand de nouveaux candidats apparaissent après un scan planifié.</small>
+</div>
+
+<button name="action" value="save">Enregistrer</button>
+<button name="action" value="test" class="btn grey">Enregistrer et tester les connexions</button>
+
+</form>
+
+<form method="post" action="{{ url_for('reset') }}" onsubmit="return confirm('Tout effacer (configuration, clés API, candidats, historique, exclusions) ? Cette action est irréversible.');" style="margin-top:24px">
+  <div class="card" style="border-color:#e05d5d">
+    <h3>Remise à zéro</h3>
+    <p class="muted">Efface la configuration (clés API, tokens, webhook), les candidats, l'historique, les exclusions et l'état des scans. Le site repart comme neuf, en simulation.</p>
+    <button class="btn" style="background:#e05d5d">Tout remettre à zéro</button>
+  </div>
+</form>
+{% endblock %}

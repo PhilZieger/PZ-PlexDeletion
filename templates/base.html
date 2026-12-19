@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ-PlexDeletion</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#1b1d23;color:#e6e6e6}
+nav{background:#14161b;padding:12px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav a{color:#e6e6e6;text-decoration:none} nav a:hover{text-decoration:underline}
+nav .brand{font-weight:bold;color:#e5a00d;margin-right:auto}
+main{padding:20px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1px solid #333;text-align:left;font-size:14px;vertical-align:middle}
+th{background:#23262e}
+button,.btn{background:#e5a00d;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;color:#111;font-weight:bold;box-sizing:border-box;height:32px;font-size:14px;line-height:1;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;text-decoration:none}
+.btn.danger{background:#c0392b;color:#fff}
+.btn.grey{background:#555;color:#fff}
+.flash{padding:10px;border-radius:4px;margin-bottom:8px}
+.ok{background:#1e4620}
+.err{background:#5a1e1e}
+.badge{padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold}
+.sim{background:#2c5282}
+.real{background:#9b2c2c}
+input[type=text],input[type=password],input[type=number],select{background:#23262e;color:#e6e6e6;border:1px solid #444;padding:6px;border-radius:4px;width:320px}
+select{width:auto;height:32px;box-sizing:border-box;font-family:inherit;font-size:14px}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:#e5a00d}
+.card{background:#23262e;padding:16px;border-radius:6px;margin-bottom:16px}
+label{display:block;margin:10px 0 4px}
+.muted{color:#999;font-size:13px}
+.btn.link{background:#2c5282;color:#fff;padding:6px 12px}
+.btn.link:hover{background:#3a6aa8}
+.btn.back{background:#2c5282;color:#fff;display:inline-block;text-decoration:none;padding:8px 14px;margin-bottom:14px}
+.btn.back:hover{background:#3a6aa8}
+details summary{cursor:pointer;user-select:none;color:#e5a00d;font-size:13px;margin-top:4px}
+details summary:hover{text-decoration:underline}
+details ul{margin:6px 0 0 16px;padding:0;font-size:13px;list-style:none}
+details li{padding:2px 0}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">PZ-PlexDeletion</span>
+  <a href="{{ url_for('dashboard') }}">Tableau de bord</a>
+  <a href="{{ url_for('index') }}">Candidats</a>
+  <a href="{{ url_for('exclusions') }}">Exclusions</a>
+  <a href="{{ url_for('history') }}">Historique</a>
+  <a href="{{ url_for('settings') }}">Configuration</a>
+</nav>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% endwith %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

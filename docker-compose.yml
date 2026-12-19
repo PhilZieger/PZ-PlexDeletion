@@ -1,0 +1,12 @@
+services:
+  pz-plexdeletion:
+    build: .
+    container_name: pz-plexdeletion
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - APP_USER=admin
+      - APP_PASSWORD=change-me   # Obligatoire à changer : protège l'interface
+    restart: unless-stopped

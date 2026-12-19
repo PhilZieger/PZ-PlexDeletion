@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% macro row(label, value) -%}
+  {% if value is not none and value != '' and value != [] %}
+  <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+  {% endif %}
+{%- endmacro %}
+{% block content %}
+<a class="btn back" href="{{ url_for('index') }}">← Retour à la liste</a>
+
+<div class="card">
+  <h2>{{ it.title }} {{ '(' ~ it.year ~ ')' if it.year else '' }}</h2>
+  <p>
+    {{ 'Film' if it.type == 'movie' else 'Série' }}
+    {% if it.get('arr') %} · géré par {{ it.arr.source }}{% endif %}
+    · {% if it.size_bytes %}{{ it.size_bytes | fsize }}{% else %}<span class="muted">aucun fichier</span>{% endif %}
+  </p>
+  {% if it.get('tagline') %}<p><em>{{ it.tagline }}</em></p>{% endif %}
+  {% if it.get('summary') %}<p>{{ it.summary }}</p>{% endif %}
+  <p>
+    {% if it.deletable %}
+    <form method="post" action="{{ url_for('delete', rating_key=it.rating_key) }}" style="display:inline"
+          onsubmit='return confirm({{ ("Supprimer « " ~ it.title ~ " » ?") | tojson }});'>
+      <button class="btn danger">Supprimer</button>
+    </form>
+    {% else %}
+    <span class="muted">Non géré (absent de Radarr/Sonarr)</span>
+    {% endif %}
+    <form method="post" action="{{ url_for('exclude', rating_key=it.rating_key) }}" style="display:inline">
+      <button class="btn grey">Exclure</button>
+    </form>
+  </p>
+</div>
+
+<div class="card">
+  <h3>Pourquoi cet élément est candidat</h3>
+  <table>
+    <thead><tr><th></th><th>Condition</th><th>Détail</th></tr></thead>
+    <tbody>
+    {% for c in it.get('conditions', []) %}
+      <tr><td>{{ '✔' if c.ok else '✘' }}</td><td>{{ c.label }}</td><td>{{ c.detail }}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">Pas de conditions enregistrées : relancez une analyse.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Visionnage</h3>
+  <table>
+    {{ row('Ajouté à Plex', it.added_at | fdate) }}
+    {{ row('Dernière lecture', it.last_viewed_at | fdate) }}
+    {{ row('Nombre de lectures', it.plays) }}
+    {{ row('Vu par', (it.get('users') or []) | join(', ')) }}
+    {% if it.type == 'show' %}
+    {{ row('Épisodes vus', it.get('episodes_watched')) }}
+    {% endif %}
+    {{ row('Mis à jour dans Plex', it.get('updated_at') | fdate if it.get('updated_at') else none) }}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Informations</h3>
+  <table>
+    {{ row('Sortie', it.get('released')) }}
+    {{ row('Studio', it.get('studio')) }}
+    {{ row('Classification', it.get('content_rating')) }}
+    {{ row('Durée', (it.get('duration_min') ~ ' min') if it.get('duration_min') else none) }}
+    {{ row('Genres', (it.get('genres') or []) | join(', ')) }}
+    {{ row('Réalisateurs', (it.get('directors') or []) | join(', ')) }}
+    {{ row('Acteurs', (it.get('actors') or []) | join(', ')) }}
+    {{ row('Note critiques', it.get('critic_rating')) }}
+    {{ row('Note public', it.get('audience_rating')) }}
+    {% if it.type == 'show' %}
+    {{ row('Saisons', it.get('seasons')) }}
+    {{ row('Épisodes', it.get('episodes')) }}
+    {% endif %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Fichiers</h3>
+  <table>
+    {{ row('Résolution', it.get('resolution')) }}
+    {{ row('Codec vidéo', it.get('video_codec')) }}
+    {{ row('Codec audio', it.get('audio_codec')) }}
+    {{ row('Conteneur', it.get('container')) }}
+    {{ row('Chemin (Radarr/Sonarr)', it.get('path')) }}
+    {{ row('Fichiers Plex', (it.get('files') or []) | join(' | ')) }}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Torrents qBittorrent ({{ torrents|length }})</h3>
+  {% if torrents_error %}
+    <p class="muted">{{ torrents_error }}</p>
+  {% elif not torrents %}
+    <p class="muted">Aucun torrent lié trouvé.</p>
+  {% else %}
+  <table>
+    <tr><th>Nom</th><th>Type</th><th>Taille</th><th>État</th><th>Progression</th><th>Ratio</th><th>Ajouté le</th><th>Chemin</th></tr>
+    {% for t in torrents %}
+    <tr>
+      <td>{{ t.name }}</td>
+      <td>
+        {% if t.cross_seed %}
+          <span class="badge" style="background:#6b46c1;color:#fff">Cross-seed</span>
+        {% else %}
+          <span class="badge" style="background:#2f855a;color:#fff">Téléchargement</span>
+        {% endif %}
+      </td>
+      <td>{{ t.size_bytes | fsize }}</td>
+      <td>{{ t.state }}</td>
+      <td>{{ t.progress }} %</td>
+      <td>{{ t.ratio }}</td>
+      <td>{{ t.added_on | fdate }}</td>
+      <td>{{ t.save_path }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% if it.get('arr') %}
+<div class="card">
+  <h3>{{ it.arr.source }}</h3>
+  <table>
+    {{ row('Surveillé', ('oui' if it.arr.monitored else 'non') if it.arr.monitored is not none else none) }}
+    {{ row('Statut', it.arr.status) }}
+    {{ row('Qualité', it.arr.quality) }}
+    {{ row('Réseau', it.arr.network) }}
+    {{ row('Épisodes sur disque', (it.arr.episodes_on_disk ~ ' / ' ~ it.arr.episodes_total) if it.arr.episodes_total is not none else none) }}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

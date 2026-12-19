@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#1c1f26;border:1px solid #333;border-radius:6px;padding:14px}
+  .kpi .v{font-size:24px;font-weight:600;color:#e5a00d}
+  .kpi .l{font-size:13px;color:#9aa0a6;margin-top:4px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:16px}
+  .grid2 h3{margin-top:0}
+  .ok{color:#4caf50;font-weight:600}
+  .ko{color:#e05d5d;font-weight:600}
+  .row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #2a2d35}
+  .row:last-child{border-bottom:none}
+  .toplist td a{color:inherit;text-decoration:none}
+  .toplist td a:hover{color:#e5a00d}
+</style>
+
+<h2>Tableau de bord</h2>
+
+<div class="card" style="margin-bottom:16px">
+  {% if cfg.dry_run %}
+    <strong>Mode simulation actif</strong> — aucune suppression réelle ne peut avoir lieu.
+  {% else %}
+    <strong class="ko">Mode réel actif</strong> — les suppressions sont effectives.
+  {% endif %}
+  · Dernière analyse : {{ data.scanned_at | fdate_time if data.scanned_at else 'jamais' }}
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ stats.candidates }}</div><div class="l">Candidats</div></div>
+  <div class="kpi"><div class="v">{{ stats.candidates_size | fsize }}</div><div class="l">Espace récupérable</div></div>
+  <div class="kpi"><div class="v">{{ stats.movies }}</div><div class="l">Films candidats ({{ stats.movies_size | fsize }})</div></div>
+  <div class="kpi"><div class="v">{{ stats.shows }}</div><div class="l">Séries candidates ({{ stats.shows_size | fsize }})</div></div>
+  <div class="kpi"><div class="v">{{ stats.never_watched }}</div><div class="l">Jamais vus ({{ stats.never_watched_size | fsize }})</div></div>
+  <div class="kpi"><div class="v">{{ stats.avg_added_days if stats.avg_added_days is not none else '—' }}</div><div class="l">Âge moyen des candidats (jours)</div></div>
+  <div class="kpi"><div class="v">{{ stats.freed_total | fsize }}</div><div class="l">Espace libéré (suppressions réelles)</div></div>
+  <div class="kpi"><div class="v">{{ stats.exclusions }}</div><div class="l">Exclusions</div></div>
+  <div class="kpi"><div class="v">{{ stats.warnings }}</div><div class="l">Avertissements (sans fichier)</div></div>
+  <div class="kpi"><div class="v">{{ stats.errors }}</div><div class="l">Erreurs de la dernière analyse</div></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Règles actives</h3>
+    <div class="row"><span>Types</span><span>{{ ((['Films'] if 'movie' in rules.types else []) + (['Séries'] if 'show' in rules.types else [])) | join(', ') or '—' }}</span></div>
+    <div class="row"><span>Ajouté il y a au moins</span><span>{{ rules.min_age_days }} jours</span></div>
+    <div class="row"><span>Non vu depuis</span><span>{{ rules.last_watched_days }} jours</span></div>
+    <div class="row"><span>Lectures maximum</span><span>{{ 'désactivé' if rules.max_plays is none else rules.max_plays }}</span></div>
+    <div class="row"><span>Taille minimum</span><span>{{ rules.min_size_gb or 0 }} Go</span></div>
+    <p class="muted" style="margin-bottom:0">Les règles se combinent avec ET.</p>
+  </div>
+
+  <div class="card">
+    <h3>Répartition des candidats</h3>
+    <div class="row"><span>Films</span><span>{{ stats.movies }} — {{ stats.movies_size | fsize }}</span></div>
+    <div class="row"><span>Séries</span><span>{{ stats.shows }} — {{ stats.shows_size | fsize }}</span></div>
+    <div class="row"><span>Espace libéré : films</span><span>{{ stats.freed_movies | fsize }}</span></div>
+    <div class="row"><span>Espace libéré : séries</span><span>{{ stats.freed_shows | fsize }}</span></div>
+    <div class="row"><span>Actions dans l'historique</span><span>{{ stats.history_total }} ({{ stats.history_real }} réelles, {{ stats.history_simulated }} simulées)</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Planification</h3>
+    {% if sched.enabled %}
+      <div class="row"><span>Mode</span><span>{{ 'Quotidien à ' ~ sched.daily_time if sched.mode == 'daily' else 'Toutes les ' ~ sched.interval_hours ~ ' h' }}</span></div>
+      <div class="row"><span>Prochain scan</span><span>{{ next_run | fdate_time if next_run else '—' }}</span></div>
+    {% else %}
+      <div class="row"><span>Statut</span><span class="muted">Désactivé</span></div>
+    {% endif %}
+    <div class="row"><span>Dernier scan planifié</span><span>{{ sched_state.last_run | fdate_time if sched_state.last_run else 'jamais' }}</span></div>
+    <div class="row"><span>Nouveaux candidats (dernier scan)</span><span>{{ sched_state.last_new or 0 }}</span></div>
+    <div class="row"><span>Dernière erreur</span><span>{{ sched_state.last_error or 'aucune' }}</span></div>
+    <div class="row"><span>Notifications Discord</span><span>{{ 'configurées' if webhook_set else 'non configurées' }}</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Connexions
+      <a class="btn grey" href="{{ url_for('dashboard', check=1) }}" style="float:right">Tester</a>
+    </h3>
+    {% if connections %}
+      {% for name, ok, msg in connections %}
+        <div class="row"><span>{{ name }}</span><span class="{{ 'ok' if ok else 'ko' }}">{{ msg }}</span></div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Cliquez sur « Tester » pour vérifier Plex, Radarr, Sonarr, Tautulli et qBittorrent.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Plus gros candidats</h3>
+    {% if top %}
+    <table class="toplist">
+      <thead><tr><th>Titre</th><th>Type</th><th>Taille</th></tr></thead>
+      <tbody>
+      {% for it in top %}
+        <tr>
+          <td><a href="{{ url_for('item_detail', rating_key=it.rating_key) }}">{{ it.title }}</a> {{ '(' ~ it.year ~ ')' if it.year else '' }}</td>
+          <td>{{ 'Film' if it.type == 'movie' else 'Série' }}</td>
+          <td>{{ it.size_bytes | fsize }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted">Aucun candidat. Lancez une analyse depuis la page Candidats.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Activité récente</h3>
+    {% if recent %}
+    <table>
+      <thead><tr><th>Date</th><th>Titre</th><th>Résultat</th></tr></thead>
+      <tbody>
+      {% for h in recent %}
+        <tr>
+          <td>{{ h.date | fdate }}</td>
+          <td>{{ h.title }} {{ '(' ~ h.year ~ ')' if h.year else '' }}</td>
+          <td>{% if h.mode == 'simulation' %}<span class="badge sim">Simulation</span>{% else %}<span class="badge real">Supprimé</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted">Aucune action enregistrée.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if data.errors %}
+<div class="card">
+  <h3>Erreurs de la dernière analyse</h3>
+  <ul>{% for e in data.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

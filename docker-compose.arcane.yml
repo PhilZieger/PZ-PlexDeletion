@@ -1,0 +1,15 @@
+services:
+  pz-plexdeletion:
+    # Arcane télécharge le projet depuis GitHub et construit l'image
+    build: https://github.com/PhilZieger/PZ-PlexDeletion.git
+    image: pz-plexdeletion:latest
+    container_name: pz-plexdeletion
+    ports:
+      - "8089:8089"
+    volumes:
+      # Données persistantes (config, candidats, historique) : dossier du projet sur le serveur
+      - /opt/pz-plexdeletion/data:/app/data
+    environment:
+      - APP_USER=admin
+      - APP_PASSWORD=change-me   # Obligatoire à changer : protège l'interface
+    restart: unless-stopped
