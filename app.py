@@ -264,6 +264,24 @@ def dashboard():
         now=now,
     )
 
+@app.get("/sans-torrent")
+def missing_torrents_page():
+    data = storage.load_data("missing_torrents.json", {"checked_at": None, "total": 0, "unmanaged": 0, "items": [], "errors": []})
+    return render_template("sans_torrent.html", data=data)
+
+
+@app.post("/sans-torrent/check")
+def check_missing_torrents():
+    try:
+        result = service.missing_torrents()
+        flash(f"Vérification terminée : {len(result['items'])} élément(s) sans torrent qBittorrent.", "ok")
+        for err in result["errors"][:5]:
+            flash(f"Avertissement : {err}", "err")
+    except Exception as exc:
+        flash(f"Erreur de vérification : {exc}", "err")
+    return redirect(url_for("missing_torrents_page"))
+
+
 @app.route("/reset", methods=["POST"])
 def reset():
     storage.reset_all()

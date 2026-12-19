@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Sans torrent qBittorrent</h1>
+    <div class="sub">Films et séries présents sur Plex, gérés par Radarr/Sonarr, sans aucun torrent dans qBittorrent</div>
+  </div>
+  <form method="post" action="{{ url_for('check_missing_torrents') }}">
+    <button class="btn" type="submit">Lancer la vérification</button>
+  </form>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="muted">Dernière vérification</div>
+    <strong>{{ data['checked_at'] | fdate_time if data['checked_at'] else 'Jamais' }}</strong>
+  </div>
+  <div class="card">
+    <div class="muted">Éléments sans torrent</div>
+    <strong>{{ data['items'] | length }}</strong>
+    <span class="muted">sur {{ data['total'] }} analysé(s), {{ data['unmanaged'] }} non géré(s) par Radarr/Sonarr</span>
+  </div>
+</div>
+
+{% if data['errors'] %}
+<div class="card">
+  <p class="bad">Avertissements :</p>
+  <ul>{% for e in data['errors'] %}<li class="muted">{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if data['items'] %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Titre</th><th>Année</th><th>Type</th><th>Taille</th><th>Chemin</th></tr></thead>
+  <tbody>
+  {% for i in data['items'] %}
+    <tr>
+      <td>{{ i.title }}</td>
+      <td>{{ i.year or '' }}</td>
+      <td>{{ 'Film' if i.type == 'movie' else 'Série' }}</td>
+      <td>{{ i.size_bytes | fsize }}</td>
+      <td class="muted">{{ i.path }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% elif data['checked_at'] %}
+<div class="card"><p class="muted">Tous les éléments gérés par Radarr/Sonarr ont un torrent qBittorrent.</p></div>
+{% else %}
+<div class="card"><p class="muted">Lancez une vérification pour voir la liste.</p></div>
+{% endif %}
+{% endblock %}

@@ -45,13 +45,8 @@ def _plex(cfg):
     return PlexClient(cfg["plex"]["url"], cfg["plex"]["token"])
 
 
-def scan(cfg=None):
-    cfg = cfg or storage.load_config()
-    plex = _plex(cfg)
-    excluded = {e["rating_key"] for e in storage.load_data("exclusions.json", [])}
-    errors = []
-
-    # Index Radarr/Sonarr : par IMDb (fiable) puis par (titre normalisé, année) en secours
+def _build_arr_index(cfg, errors):
+    """Index Radarr/Sonarr : par IMDb (fiable) puis par (titre normalisé, année) en secours."""
     arr_index = {}
     for kind, client in _arr_clients(cfg).items():
         arr_index[kind] = {"imdb": {}, "title": {}}
@@ -69,6 +64,25 @@ def scan(cfg=None):
                 arr_index[kind]["title"][key] = info
         except Exception as exc:
             errors.append(f"{client.name} : {exc}")
+    return arr_index
+
+
+def _find_arr(index, item):
+    arr_entry = None
+    if item["imdb_id"]:
+        arr_entry = index.get("imdb", {}).get(item["imdb_id"])
+    if not arr_entry:
+        arr_entry = index.get("title", {}).get((_norm_title(item["title"]), item["year"]))
+    return arr_entry
+
+
+def scan(cfg=None):
+    cfg = cfg or storage.load_config()
+    plex = _plex(cfg)
+    excluded = {e["rating_key"] for e in storage.load_data("exclusions.json", [])}
+    errors = []
+
+    arr_index = _build_arr_index(cfg, errors)
 
     # Lectures de tous les comptes Plex (films et épisodes rattachés à leur série)
     parents = {}
@@ -99,12 +113,7 @@ def scan(cfg=None):
             item["plays"] = info.get("plays", 0)
             item["users"] = sorted(info.get("users", ()))
 
-            index = arr_index.get(kind, {})
-            arr_entry = None
-            if item["imdb_id"]:
-                arr_entry = index.get("imdb", {}).get(item["imdb_id"])
-            if not arr_entry:
-                arr_entry = index.get("title", {}).get((_norm_title(item["title"]), item["year"]))
+            arr_entry = _find_arr(arr_index.get(kind, {}), item)
             if arr_entry:
                 item.update(
                     arr_id=arr_entry["id"],
@@ -222,6 +231,62 @@ def item_torrents(item):
         }
         for t in torrents
     ], None
+
+
+def missing_torrents(cfg=None):
+    """Films/séries Plex gérés par Radarr/Sonarr sans aucun torrent dans qBittorrent. Renvoie le résultat enregistré."""
+    cfg = cfg or storage.load_config()
+    qb_cfg = cfg["qbittorrent"]
+    if not (qb_cfg["url"] and qb_cfg["username"]):
+        raise ValueError("qBittorrent n'est pas configuré")
+    plex = _plex(cfg)
+    clients = _arr_clients(cfg)
+    if not clients:
+        raise ValueError("Radarr/Sonarr n'est pas configuré")
+
+    errors = []
+    arr_index = _build_arr_index(cfg, errors)
+    qb = QBitClient(qb_cfg["url"], qb_cfg["username"], qb_cfg["password"]).login()
+    torrents = qb.torrents_all()
+
+    missing, unmanaged, total = [], 0, 0
+    for section in plex.sections():
+        kind = "movie" if section["type"] == "movie" else "show"
+        for raw in plex.items(section["key"], kind):
+            item = normalize_item(raw, kind)
+            total += 1
+            arr_entry = _find_arr(arr_index.get(kind, {}), item)
+            if not arr_entry:
+                unmanaged += 1
+                continue
+            client = clients[kind]
+            try:
+                hashes = client.download_ids(arr_entry["id"])
+                titles = {_norm(t) for t in client.release_titles(arr_entry["id"]) if _norm(t) and not t.startswith("/")}
+            except Exception as exc:
+                errors.append(f"{item['title']} : {exc}")
+                continue
+            linked = any(t["hash"].lower() in hashes or _norm(t.get("name")) in titles for t in torrents)
+            if not linked:
+                missing.append({
+                    "rating_key": item["rating_key"],
+                    "title": item["title"],
+                    "year": item["year"],
+                    "type": kind,
+                    "size_bytes": arr_entry["size"],
+                    "path": arr_entry["path"],
+                })
+
+    missing.sort(key=lambda i: i["title"].lower())
+    result = {
+        "checked_at": time.time(),
+        "total": total,
+        "unmanaged": unmanaged,
+        "items": missing,
+        "errors": errors,
+    }
+    storage.save_data("missing_torrents.json", result)
+    return result
 
 
 def delete_item(rating_key):
