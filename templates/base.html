@@ -86,9 +86,9 @@ h1{font-weight:800;font-size:28px;margin:4px 0 18px;background:linear-gradient(9
 .table-wrap{background:var(--glass);border:1px solid var(--glass-border);border-radius:18px;overflow:auto;backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:18px}
 .table-wrap table th:first-child,.table-wrap table td:first-child{padding-left:18px}
 .table-wrap thead th{position:sticky;top:0;background:rgba(20,22,32,.85);backdrop-filter:blur(10px);z-index:1}
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;margin-bottom:16px;background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;backdrop-filter:blur(14px)}
-.toolbar .btn{box-shadow:none}
-.toolbar .btn:hover{box-shadow:none}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px;margin-bottom:16px;background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;overflow:hidden;isolation:isolate}
+.toolbar .btn,.toolbar button{box-shadow:none;transform:none;filter:none}
+.toolbar .btn:hover,.toolbar button:hover,.toolbar .btn:active,.toolbar button:active{box-shadow:none;transform:none;filter:none}
 @media (max-width:700px){nav{margin:8px;border-radius:12px}main{padding:16px 10px}input[type=text],input[type=password],input[type=number],select{width:100%}.grid2{grid-template-columns:1fr}}
 
 </style>
