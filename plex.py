@@ -49,6 +49,16 @@ class PlexClient:
         data = self._get(f"/library/sections/{section_key}/all", {"type": 4})
         return {str(ep["ratingKey"]): str(ep["grandparentRatingKey"]) for ep in data.get("Metadata", [])}
 
+    def show_size(self, rating_key):
+        """Taille totale (octets) de tous les épisodes d'une série."""
+        leaves = self._get(f"/library/metadata/{rating_key}/allLeaves").get("Metadata", [])
+        return sum(
+            part.get("size", 0) or 0
+            for ep in leaves
+            for media in ep.get("Media", [])
+            for part in media.get("Part", [])
+        )
+
 
 def summarize_history(entries, episode_parents):
     """Associe chaque film ou série à sa dernière lecture et son nombre de lectures."""

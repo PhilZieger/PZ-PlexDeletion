@@ -267,12 +267,18 @@ def missing_torrents(cfg=None):
             arr_entry = _find_arr(arr_index.get(kind, {}), item)
             if not arr_entry:
                 unmanaged += 1
+                size = item.get("size_bytes", 0)
+                if kind == "show" and not size:
+                    try:
+                        size = plex.show_size(item["rating_key"])
+                    except Exception as exc:
+                        errors.append(f"Plex (taille) {item['title']} : {exc}")
                 missing.append({
                     "rating_key": item["rating_key"],
                     "title": item["title"],
                     "year": item["year"],
                     "type": kind,
-                    "size_bytes": item.get("size_bytes", 0),
+                    "size_bytes": size,
                     "path": "",
                     "managed": False,
                 })
