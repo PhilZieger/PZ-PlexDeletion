@@ -11,6 +11,21 @@ Outil qui analyse votre bibliothèque Plex et propose les films/séries à suppr
 - Les règles sont combinées en **ET** : un élément doit remplir toutes les conditions actives.
 - Un élément absent de Radarr/Sonarr est affiché mais ne peut pas être supprimé.
 - **Mode simulation activé par défaut** : rien n'est supprimé tant que vous ne le désactivez pas dans Configuration.
+- **qBittorrent** : à la suppression, les torrents liés (y compris cross-seeds) sont supprimés aussi.
+- **Tautulli** (optionnel) : complète l'historique de lecture quand Plex l'a perdu.
+
+## Pages
+
+- **Tableau de bord** (`/`) : résumé de la bibliothèque et des derniers résultats.
+- **Candidats** (`/candidats`) : liste à supprimer, export CSV, étiquettes :
+  - « Absent de qBittorrent » : aucun torrent trouvé (état de la dernière vérification).
+  - « Hors Radarr/Sonarr » (violet) : titre non géré par Radarr/Sonarr ; sa suppression se fait à la main.
+  - « Taille inconnue » : taille à 0 octet, à vérifier.
+- **Sans torrent** (`/sans-torrent`) : films et séries sans torrent qBittorrent, avec leur taille.
+- **Réglages** : connexions, règles, scan planifié, notifications.
+- **Remise à zéro** : efface la configuration et les données (bouton POST `/reset`).
+
+Chaque analyse (manuelle ou planifiée) lance aussi la vérification « Sans torrent ».
 
 ## Lancement (Docker, sur le serveur)
 
@@ -21,6 +36,11 @@ Outil qui analyse votre bibliothèque Plex et propose les films/séries à suppr
 4. Cliquer **Enregistrer et tester les connexions**, puis **Lancer une analyse**.
 
 Les données (config, exclusions, historique) sont dans `./data`.
+
+## Déploiement avec Arcane
+
+Utiliser `docker-compose.arcane.yml` (build depuis le dépôt Git). Les données sont dans `./config:/app/data`.
+Arcane clone la branche par défaut : après chaque modification, faire `git push`, puis **Rebuild** dans Arcane.
 
 ## Développement local
 
