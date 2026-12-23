@@ -93,6 +93,8 @@ h1{font-weight:800;font-size:28px;margin:4px 0 18px;background:linear-gradient(9
 .toolbar .btn:hover,.toolbar button:hover,.toolbar .btn:active,.toolbar button:active{box-shadow:none;transform:none;filter:none}
 @media (max-width:700px){nav{margin:8px;border-radius:12px}main{padding:16px 10px}input[type=text],input[type=password],input[type=number],select{width:100%}.grid2{grid-template-columns:1fr}}
 
+.app-footer{text-align:center;color:var(--muted);font-size:13px;padding:24px 20px 28px}
+.app-badge{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#111;background:linear-gradient(135deg,var(--amber),#f8c471);box-shadow:0 4px 14px rgba(245,176,65,.35)}
 </style>
 </head>
 <body>
@@ -112,5 +114,6 @@ h1{font-weight:800;font-size:28px;margin:4px 0 18px;background:linear-gradient(9
 {% endwith %}
 {% block content %}{% endblock %}
 </main>
+<footer class="app-footer">PZ-PlexDeletion <span class="app-badge">v{{ app_version }}</span></footer>
 </body>
 </html>

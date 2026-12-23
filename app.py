@@ -10,8 +10,15 @@ import scheduler
 import service
 import storage
 
+APP_VERSION = "1.1.0"
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+
+
+@app.context_processor
+def inject_version():
+    return {"app_version": APP_VERSION}
 
 # Authentification HTTP Basic optionnelle (recommandée : l'app peut supprimer des fichiers)
 APP_USER = os.environ.get("APP_USER", "admin")
