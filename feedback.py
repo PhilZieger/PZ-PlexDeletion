@@ -22,7 +22,12 @@ def send_feedback(kind, title, message, username, contact="", section="", user_a
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     }
     r = requests.post(RELAY_URL + "/api/feedback", json=payload, timeout=TIMEOUT)
-    if r.status_code == 429:
-        raise RuntimeError("trop de retours envoyés, réessayez dans une minute")
-    if r.status_code != 201 and r.status_code != 200:
-        raise RuntimeError(f"le relais a répondu {r.status_code}")
+    if r.status_code == 202:
+        return
+    messages = {
+        400: "données refusées par le relais",
+        413: "message trop long",
+        429: "trop de retours envoyés, réessayez dans une minute",
+        500: "erreur interne du relais",
+    }
+    raise RuntimeError(messages.get(r.status_code, f"le relais a répondu {r.status_code}"))
