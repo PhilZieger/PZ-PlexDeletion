@@ -22,7 +22,8 @@ Outil qui analyse votre bibliothèque Plex et propose les films/séries à suppr
   - « Hors Radarr/Sonarr » (violet) : titre non géré par Radarr/Sonarr ; sa suppression se fait à la main.
   - « Taille inconnue » : taille à 0 octet, à vérifier.
 - **Sans torrent** (`/sans-torrent`) : films et séries sans torrent qBittorrent, avec leur taille.
-- **Réglages** : connexions, règles, scan planifié, notifications.
+- **Retour** (`/feedback`) : formulaire (bug ou suggestion) envoyé au relais de retours. L'URL du relais se configure dans Réglages (« Retours utilisateurs »). Le relais doit être joignable depuis le conteneur de l'app ; l'envoi se fait côté serveur.
+- **Réglages** : connexions, règles, scan planifié, notifications, URL du relais de retours.
 - **Remise à zéro** : efface la configuration et les données (bouton POST `/reset`).
 
 Chaque analyse (manuelle ou planifiée) lance aussi la vérification « Sans torrent ».

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Retour</h1>
+    <div class="sub">Signalez un bug ou proposez une amélioration. Le retour est transmis au développeur.</div>
+  </div>
+</div>
+
+{% if not relay_configured %}
+<div class="card">
+  <p class="muted">Le relais de retours n'est pas configuré. Renseignez son URL dans <a href="{{ url_for('settings') }}">Configuration</a>.</p>
+</div>
+{% else %}
+<form method="post" action="{{ url_for('feedback') }}">
+<div class="card">
+  <label>Type</label>
+  <select name="kind" required>
+    <option value="bug">Bug</option>
+    <option value="suggestion">Suggestion</option>
+  </select>
+
+  <label>Titre (3 à 120 caractères)</label>
+  <input type="text" name="title" minlength="3" maxlength="120" required>
+
+  <label>Message (10 à 2000 caractères)</label>
+  <textarea name="message" minlength="10" maxlength="2000" rows="6" required></textarea>
+
+  <label>Pseudo (obligatoire)</label>
+  <input type="text" name="username" maxlength="64" required>
+
+  <label>Contact (optionnel, pour une réponse)</label>
+  <input type="text" name="contact" maxlength="254">
+
+  <label>Page concernée (optionnel)</label>
+  <input type="text" name="section" maxlength="300" placeholder="ex. Candidats, Sans torrent">
+</div>
+<button type="submit">Envoyer le retour</button>
+</form>
+{% endif %}
+{% endblock %}

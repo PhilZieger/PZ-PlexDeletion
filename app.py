@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from flask import Flask, Response, flash, redirect, render_template, request, url_for
 
+import feedback as feedback_module
 import scheduler
 import service
 import storage
@@ -291,6 +292,35 @@ def reset():
     return redirect(url_for("settings"))
 
 
+@app.route("/feedback", methods=["GET", "POST"])
+def feedback():
+    cfg = storage.load_config()
+    relay_url = cfg.get("feedback", {}).get("relay_url", "")
+    if request.method == "POST":
+        if not relay_url:
+            flash("Retour non envoyé : URL du relais non configurée dans Configuration.", "err")
+            return redirect(url_for("feedback"))
+        f = request.form
+        try:
+            feedback_module.send_feedback(
+                relay_url,
+                kind=f.get("kind", ""),
+                title=f.get("title", ""),
+                message=f.get("message", ""),
+                username=f.get("username", ""),
+                contact=f.get("contact", ""),
+                section=f.get("section", ""),
+                user_agent=request.headers.get("User-Agent", ""),
+            )
+            flash("Merci, votre retour a bien été envoyé.", "ok")
+            return redirect(url_for("dashboard"))
+        except ValueError as exc:
+            flash(f"Retour non envoyé : {exc}", "err")
+        except Exception as exc:
+            flash(f"Retour non envoyé : {exc}", "err")
+    return render_template("feedback.html", relay_configured=bool(relay_url))
+
+
 @app.route("/settings", methods=["GET", "POST"])
 def settings():
     if request.method == "POST":
@@ -329,6 +359,7 @@ def settings():
                 "interval_hours": interval_hours,
             }
             cfg["notifications"] = {"discord_webhook": f.get("discord_webhook", "").strip()}
+            cfg["feedback"] = {"relay_url": f.get("feedback_relay_url", "").strip()}
             storage.save_config(cfg)
         except ValueError:
             flash("Valeurs numériques invalides, rien n'a été enregistré.", "err")
