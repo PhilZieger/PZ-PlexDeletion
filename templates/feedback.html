@@ -7,28 +7,28 @@
   </div>
 </div>
 
-<form method="post" action="{{ url_for('feedback') }}">
+<form class="fb-form" method="post" action="{{ url_for('feedback') }}">
 <div class="card">
   <label>Type</label>
-  <select name="kind" required>
+  <select name="kind" required style="width:200px">
     <option value="bug">Bug</option>
     <option value="suggestion">Suggestion</option>
   </select>
 
   <label>Titre (3 à 120 caractères)</label>
-  <input type="text" name="title" minlength="3" maxlength="120" required>
+  <input type="text" name="title" minlength="3" maxlength="120" required style="width:100%;max-width:640px">
 
   <label>Message (10 à 2000 caractères)</label>
-  <textarea name="message" minlength="10" maxlength="2000" rows="6" required></textarea>
+  <textarea name="message" minlength="10" maxlength="2000" rows="8" required></textarea>
 
   <label>Pseudo (obligatoire)</label>
-  <input type="text" name="username" maxlength="64" required>
+  <input type="text" name="username" maxlength="64" required style="width:100%;max-width:640px">
 
   <label>Contact (optionnel, pour une réponse)</label>
-  <input type="text" name="contact" maxlength="254">
+  <input type="text" name="contact" maxlength="254" style="width:100%;max-width:640px">
 
   <label>Page concernée (optionnel)</label>
-  <input type="text" name="section" maxlength="300" placeholder="ex. Candidats, Sans torrent">
+  <input type="text" name="section" maxlength="300" placeholder="ex. Candidats, Sans torrent" style="width:100%;max-width:640px">
 </div>
 <button type="submit">Envoyer le retour</button>
 </form>
