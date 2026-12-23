@@ -7,11 +7,6 @@
   </div>
 </div>
 
-{% if not relay_configured %}
-<div class="card">
-  <p class="muted">Le relais de retours n'est pas configuré. Renseignez son URL dans <a href="{{ url_for('settings') }}">Configuration</a>.</p>
-</div>
-{% else %}
 <form method="post" action="{{ url_for('feedback') }}">
 <div class="card">
   <label>Type</label>
@@ -37,5 +32,4 @@
 </div>
 <button type="submit">Envoyer le retour</button>
 </form>
-{% endif %}
 {% endblock %}

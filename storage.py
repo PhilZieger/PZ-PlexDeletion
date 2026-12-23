@@ -30,7 +30,6 @@ DEFAULT_CONFIG = {
         "interval_hours": 24,
     },
     "notifications": {"discord_webhook": ""},
-    "feedback": {"relay_url": ""},
 }
 
 

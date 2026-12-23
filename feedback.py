@@ -3,10 +3,11 @@ import datetime
 import requests
 
 SITE_NAME = "PZ-PlexDeletion"
+RELAY_URL = "https://feedback.industriegaming.fr"
 TIMEOUT = 15
 
 
-def send_feedback(relay_url, kind, title, message, username, contact="", section="", user_agent=""):
+def send_feedback(kind, title, message, username, contact="", section="", user_agent=""):
     """Envoie un retour utilisateur au relais. Lève une exception en cas d'échec."""
     if kind not in ("bug", "suggestion"):
         raise ValueError("Type de retour invalide")
@@ -20,7 +21,7 @@ def send_feedback(relay_url, kind, title, message, username, contact="", section
         "context": {"section": section[:300], "userAgent": user_agent[:1000]},
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     }
-    r = requests.post(relay_url.rstrip("/") + "/api/feedback", json=payload, timeout=TIMEOUT)
+    r = requests.post(RELAY_URL + "/api/feedback", json=payload, timeout=TIMEOUT)
     if r.status_code == 429:
         raise RuntimeError("trop de retours envoyés, réessayez dans une minute")
     if r.status_code != 201 and r.status_code != 200:
